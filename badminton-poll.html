@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Badminton Team Poll</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; max-width: 600px; margin: auto; }
+    fieldset { border: 1px solid #ccc; padding: 16px; margin-top: 16px; }
+    legend { font-weight: bold; }
+    .hidden { display: none; }
+    .error { color: #b00020; margin-top: 8px; }
+    button { padding: 10px 16px; font-size: 16px; }
+    label { display: block; margin: 6px 0; }
+  </style>
+</head>
+<body>
+  <h1>Badminton Team Poll</h1>
+  <p>Please select your gender, then choose any 2 categories.</p>
+
+  <form id="pollForm" novalidate>
+    <fieldset>
+      <legend>1) Gender</legend>
+      <label><input type="radio" name="gender" value="Male" required> Male</label>
+      <label><input type="radio" name="gender" value="Female"> Female</label>
+    </fieldset>
+
+    <fieldset id="menCats" class="hidden">
+      <legend>2) Select up to 2 categories (Men)</legend>
+      <label><input type="checkbox" name="categories_men" value="Men's singles"> Men’s singles</label>
+      <label><input type="checkbox" name="categories_men" value="Men's doubles"> Men’s doubles</label>
+      <label><input type="checkbox" name="categories_men" value="Mixed doubles"> Mixed doubles</label>
+      <div class="error" id="menError" aria-live="polite"></div>
+    </fieldset>
+
+    <fieldset id="womenCats" class="hidden">
+      <legend>2) Select up to 2 categories (Women)</legend>
+      <label><input type="checkbox" name="categories_women" value="Women's singles"> Women’s singles</label>
+      <label><input type="checkbox" name="categories_women" value="Women's doubles"> Women’s doubles</label>
+      <label><input type="checkbox" name="categories_women" value="Mixed doubles"> Mixed doubles</label>
+      <div class="error" id="womenError" aria-live="polite"></div>
+    </fieldset>
+
+    <button type="submit">Submit Vote</button>
+    <div id="thanks" class="hidden" style="margin-top:12px;">Thanks! Your vote has been recorded.</div>
+  </form>
+
+  <script>
+    const genderRadios = document.querySelectorAll('input[name="gender"]');
+    const menCats = document.getElementById('menCats');
+    const womenCats = document.getElementById('womenCats');
+    const menError = document.getElementById('menError');
+    const womenError = document.getElementById('womenError');
+    const form = document.getElementById('pollForm');
+    const thanks = document.getElementById('thanks');
+
+    function enforceMaxTwo(containerSelector) {
+      const boxes = document.querySelectorAll(containerSelector + ' input[type="checkbox"]');
+      function update() {
+        const checked = Array.from(boxes).filter(b => b.checked);
+        // Disable unchecked boxes if 2 selected
+        boxes.forEach(b => {
+          if (!b.checked) b.disabled = checked.length >= 2;
+        });
+        const err = containerSelector.includes('men') ? menError : womenError;
+        err.textContent = checked.length > 2 ? 'Please select at most 2 categories.' : '';
+      }
+      boxes.forEach(b => b.addEventListener('change', update));
+      update();
+    }
+
+    function resetCategoryFields() {
+      [ ...document.querySelectorAll('#menCats input[type="checkbox"], #womenCats input[type="checkbox"]') ]
+        .forEach(b => { b.checked = false; b.disabled = false; });
+      menError.textContent = '';
+      womenError.textContent = '';
+    }
+
+    genderRadios.forEach(r => {
+      r.addEventListener('change', () => {
+        resetCategoryFields();
+        if (r.value === 'Male' && r.checked) {
+          menCats.classList.remove('hidden');
+          womenCats.classList.add('hidden');
+        } else if (r.value === 'Female' && r.checked) {
+          womenCats.classList.remove('hidden');
+          menCats.classList.add('hidden');
+        }
+      });
+    });
+
+    enforceMaxTwo('#menCats');
+    enforceMaxTwo('#womenCats');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const gender = document.querySelector('input[name="gender"]:checked');
+      if (!gender) { alert('Please select your gender.'); return; }
+
+      let selected = [];
+      if (gender.value === 'Male') {
+        selected = Array.from(document.querySelectorAll('#menCats input[type="checkbox"]:checked')).map(b => b.value);
+        if (selected.length !== 2) { menError.textContent = 'Please select exactly 2 categories.'; return; }
+      } else {
+        selected = Array.from(document.querySelectorAll('#womenCats input[type="checkbox"]:checked')).map(b => b.value);
+        if (selected.length !== 2) { womenError.textContent = 'Please select exactly 2 categories.'; return; }
+      }
+
+      // TODO: Send to your backend. Example via fetch to Formspree or Google Apps Script:
+      // const endpoint = 'https://formspree.io/f/your_form_id'; // replace
+      // await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      //   body: JSON.stringify({ gender: gender.value, categories: selected }) });
+
+      // Show confirmation
+      thanks.classList.remove('hidden');
+      form.querySelector('button[type="submit"]').disabled = true;
+    });
+  </script>
+</body>
+</html>
